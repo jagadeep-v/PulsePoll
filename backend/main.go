@@ -5,7 +5,6 @@ import (
 	"log"
 	"net/http"
 	"os"
-	"strings"
 	"time"
 
 	"pulsepoll/config"
@@ -46,24 +45,22 @@ func main() {
 	allowedOrigins := []string{
 		"http://localhost:5173",
 		"http://localhost:4173",
+		"http://127.0.0.1:5173",
+		"http://127.0.0.1:4173",
 	}
 
-	frontendURL := strings.TrimSpace(
-		os.Getenv("FRONTEND_URL"),
-	)
+	frontendURL := os.Getenv("FRONTEND_URL")
 
 	if frontendURL != "" {
 		allowedOrigins = append(
-			allowedOrigins,
-			strings.TrimRight(frontendURL, "/"),
+			allowedOrigins, frontendURL,
 		)
 	}
 
 	router.Use(cors.New(cors.Config{
 		AllowOrigins: allowedOrigins,
 		AllowMethods: []string{
-			"GET", "POST", "PUT", "PATCH",
-			"DELETE", "OPTIONS",
+			"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS",
 		},
 		AllowHeaders: []string{
 			"Origin", "Content-Type", "Authorization",

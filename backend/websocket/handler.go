@@ -3,6 +3,7 @@ package websocket
 import (
 	"context"
 	"net/http"
+	"os"
 	"time"
 
 	"pulsepoll/config"
@@ -19,11 +20,15 @@ var upgrader = ws.Upgrader{
 
 	CheckOrigin: func(r *http.Request) bool {
 		origin := r.Header.Get("Origin")
+		frontendURL := os.Getenv("FRONTEND_URL")
 
 		return origin == "http://localhost:5173" ||
 			origin == "http://127.0.0.1:5173" ||
+			origin == "http://localhost:4173" ||
+			origin == "http://127.0.0.1:4173" ||
 			origin == "http://localhost:8081" ||
-			origin == "http://127.0.0.1:8081"
+			origin == "http://127.0.0.1:8081" ||
+			(frontendURL != "" && origin == frontendURL)
 	},
 }
 
