@@ -12,6 +12,8 @@ import (
 	"pulsepoll/models"
 	"pulsepoll/websocket"
 
+	"pulsepoll/services"
+
 	"github.com/gin-gonic/gin"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
@@ -34,6 +36,25 @@ func GetPublicPoll(c *gin.Context) {
 		return
 	}
 
+	// Check Redis cache first
+	if cachedPoll, found := services.GetCachedPoll(
+		pollID.Hex(),
+	); found {
+
+		c.JSON(http.StatusOK, gin.H{
+			"poll": gin.H{
+				"id":         cachedPoll.ID,
+				"question":   cachedPoll.Question,
+				"options":    cachedPoll.Options,
+				"isActive":   cachedPoll.IsActive,
+				"totalVotes": cachedPoll.TotalVotes,
+				"createdAt":  cachedPoll.CreatedAt,
+			},
+		})
+		return
+	}
+
+	// Fetch from MongoDB on cache miss
 	ctx, cancel := context.WithTimeout(
 		c.Request.Context(), 10*time.Second,
 	)
@@ -59,6 +80,9 @@ func GetPublicPoll(c *gin.Context) {
 		})
 		return
 	}
+
+	// Store results in Redis
+	services.CachePoll(poll)
 
 	c.JSON(http.StatusOK, gin.H{
 		"poll": gin.H{
@@ -234,7 +258,10 @@ func SubmitVote(c *gin.Context) {
 
 	default:
 
-		// Broadcast only after successful transaction
+		// Remove outdated Redis cache
+		services.InvalidatePollCache(pollID.Hex())
+
+		// Broadcast updated results
 		BroadcastPollResults(pollID)
 
 		c.JSON(http.StatusOK, gin.H{

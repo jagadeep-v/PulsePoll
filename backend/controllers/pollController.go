@@ -8,6 +8,7 @@ import (
 
 	"pulsepoll/config"
 	"pulsepoll/models"
+	"pulsepoll/services"
 
 	"github.com/gin-gonic/gin"
 	"go.mongodb.org/mongo-driver/v2/bson"
@@ -187,7 +188,9 @@ func DeletePoll(c *gin.Context) {
 
 	userID := c.MustGet("userID").(bson.ObjectID)
 
-	ctx, cancel := context.WithTimeout(c.Request.Context(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(
+		c.Request.Context(), 10*time.Second,
+	)
 	defer cancel()
 
 	collection := config.GetCollection("polls")
@@ -210,6 +213,9 @@ func DeletePoll(c *gin.Context) {
 		})
 		return
 	}
+
+	// Remove deleted poll from Redis cache
+	services.InvalidatePollCache(pollID.Hex())
 
 	c.JSON(http.StatusOK, gin.H{
 		"message": "Poll deleted successfully",
