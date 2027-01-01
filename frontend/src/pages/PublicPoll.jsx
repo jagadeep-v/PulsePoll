@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { BarChart3, CheckCircle2, Radio } from "lucide-react";
 
-const API_URL = "http://localhost:8081/api";
-const WS_URL = "ws://localhost:8081";
+const API_URL = `${import.meta.env.VITE_API_URL}/api`;
+const WS_URL = import.meta.env.VITE_WS_URL;
 
 function PublicPoll() {
   const { id } = useParams();
